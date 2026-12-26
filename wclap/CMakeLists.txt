@@ -34,7 +34,8 @@ if(CIRCUIT_FORGE_VARIANT STREQUAL "editor")
     circuit_forge_binary_data(BINARY_DATA BinaryData "${ROOT}/resources/fonts/ChakraPetch/ChakraPetch-SemiBold.ttf"
         "${ROOT}/resources/fonts/ChakraPetch/ChakraPetch-Bold.ttf" "${ROOT}/resources/fonts/Inter/Inter-SemiBold.otf")
     circuit_forge_binary_data(LICENCE_DATA LicenceData "${ROOT}/THIRD-PARTY-NOTICES.txt")
-    add_executable(progrezzor_editor editor.cpp "${SRC}/PluginEditor.cpp" ${WEB_FONTS} ${BINARY_DATA} ${LICENCE_DATA})
+    target_sources(progrezzor_processor PRIVATE ${BINARY_DATA}) # it includes the editor's header
+    add_executable(progrezzor_editor editor.cpp "${SRC}/PluginEditor.cpp" ${WEB_FONTS} ${LICENCE_DATA})
     target_compile_options(progrezzor_editor PRIVATE -w)
     target_link_libraries(progrezzor_editor PRIVATE progrezzor_processor)
     circuit_forge_editor(progrezzor_editor BUNDLE "${BUNDLE}" PAGE "${CMAKE_CURRENT_LIST_DIR}/index.html")
