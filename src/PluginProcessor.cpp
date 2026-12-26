@@ -381,7 +381,7 @@ public:
     }
 
     // The loop begins this block of audio: the cursor says which block plays and how far it has got
-    void beginLoop()
+    void beginLoop (bool resync)
     {
         const auto& plan = owner.loopPlan;
         nextChange = 0;
@@ -415,7 +415,7 @@ public:
         if (owner.loopBlockPlaying)
         {
             auto& slot = owner.arpSlots[(size_t) engine::NoteTracker::loopSource()];
-            stale = slot.running && slot.onGrid && std::abs (slot.gridStart - owner.loopBlockStartBeat) > 1.0e-6;
+            stale = slot.running && slot.onGrid && (resync || std::abs (slot.gridStart - owner.loopBlockStartBeat) > 1.0e-6);
             if (slot.running && slot.onGrid && ! stale && std::abs (slot.blockLen - owner.loopBlockBeats) > 1.0e-9)
             {
                 slot.blockLen = owner.loopBlockBeats;
@@ -884,7 +884,7 @@ void ProgrezzorProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 
     if (loopActive)
-        work.beginLoop();
+        work.beginLoop (resync);
     else
         work.syncLoop (0); // lets go of the loop's chord if Play was turned off or the progression emptied
 
