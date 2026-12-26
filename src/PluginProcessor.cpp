@@ -744,7 +744,7 @@ void ProgrezzorProcessor::processBlock (juce::AudioBuffer<float>& buffer, juce::
     }
 
     // The host's transport: playing or not, where it is (in quarter notes), its tempo and bars
-    bool hostPlaying = wasHostPlaying;
+    bool hostPlaying = false; // also when the host takes its transport away while it plays
     double bpm = kFallbackBpm;
     double startBeat = internalPpq;
     if (auto* transport = getPlayHead())
@@ -1450,7 +1450,8 @@ void ProgrezzorProcessor::setStateInformation (const void* data, int size)
         block.chord.type = (engine::ChordType) juce::jlimit (0, engine::kNumChordTypes - 1, element->getIntAttribute ("type", 0));
         block.chord.inversion = juce::jlimit (engine::kAutoInversion, 4, element->getIntAttribute ("inversion", engine::kAutoInversion));
         block.chord.octave = juce::jlimit (-engine::kMaxOctaveShift, engine::kMaxOctaveShift, element->getIntAttribute ("octave", 0));
-        block.beats = juce::jlimit (engine::kMinBlockBeats, engine::kMaxBlockBeats, element->getDoubleAttribute ("beats", engine::kDefaultBlockBeats));
+        block.beats = element->getDoubleAttribute ("beats", engine::kDefaultBlockBeats);
+        block.beats = std::isfinite (block.beats) ? juce::jlimit (engine::kMinBlockBeats, engine::kMaxBlockBeats, block.beats) : engine::kDefaultBlockBeats;
         block.locked = element->getIntAttribute ("locked", 0) != 0;
         block.disabled = element->getIntAttribute ("disabled", 0) != 0;
         block.rest = element->getIntAttribute ("rest", 0) != 0; // projects from before pauses have none
