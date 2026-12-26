@@ -226,7 +226,18 @@ public:
     bool isKeyHeld (int note) const { return note >= 0 && note < 128 && ((heldKeys[(size_t) (note / 64)].load() >> (note % 64)) & 1u) != 0; } // a key of the MIDI keyboard
     engine::Mood getMood() const { return (engine::Mood) moodParam->getIndex(); }
 
+    // WebCLAP (wclap/sync.h): the editor has a processor of its own there, which never plays. This is called, on the message
+    // thread, after everything the editor changes beside parameters.
+    std::function<void()> onEdit;
+
 private:
+    friend struct WebSync;
+    void edited() const
+    {
+        if (onEdit)
+            onEdit();
+    }
+
     struct GuiEvent
     {
         int source;   // see NoteTracker

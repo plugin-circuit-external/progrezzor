@@ -1,0 +1,37 @@
+title = "Progrezzor"
+description = "Chord pads, suggested progressions, arpeggios and rhythms as MIDI"
+authors = ["Henrik Juhl"]
+license = "AGPL-3.0-only"
+homepage = "https://github.com/travisdk/Progrezzor"
+
+[upstream]
+repository = "https://github.com/travisdk/Progrezzor"
+commit = "c77fccb2aabdfc194b191b52f0adb90583db08a8"
+changes = "Built for WebAssembly, with the editor as a separate web module. MIDI files are downloaded instead of dragged."
+
+[[component]]
+name = "Chakra Petch"
+kind = "font"
+license = "OFL-1.1"
+url = "https://github.com/m4rc1e/Chakra-Petch"
+copyright = ["Copyright 2018 The Chakra Petch Project Authors (https://github.com/m4rc1e/Chakra-Petch.git)"]
+paths = ["resources/fonts/ChakraPetch/ChakraPetch-SemiBold.ttf", "resources/fonts/ChakraPetch/ChakraPetch-Bold.ttf"]
+notice = ["resources/fonts/ChakraPetch/OFL.txt"]
+
+[[component]]
+name = "Inter"
+kind = "font"
+license = "OFL-1.1"
+url = "https://github.com/rsms/inter"
+copyright = ["Copyright (c) 2016 The Inter Project Authors (https://github.com/rsms/inter)"]
+paths = ["resources/fonts/Inter/Inter-SemiBold.otf"]
+notice = ["resources/fonts/Inter/OFL.txt"]
+
+[[component]]
+name = "Versilian Community Sample Library"
+kind = "samples"
+license = "CC0-1.0"
+url = "https://github.com/sgossner/VCSL"
+copyright = ["Versilian Studios LLC"]
+paths = ["resources/piano"]
+notice = ["resources/piano/LICENSE-CC0.txt"]

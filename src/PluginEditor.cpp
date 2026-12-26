@@ -574,6 +574,30 @@ void DragTile::paint (juce::Graphics& g)
     theme::drawFitted (g, "Drag", face.toNearestInt().withTop (juce::roundToInt (page.getBottom())), juce::Justification::centred, 8);
 }
 
+#if __EMSCRIPTEN__
+// A page can't drag files into another program: the browser downloads them
+static void download (const juce::File& file)
+{
+    if (! file.existsAsFile())
+        return;
+    auto chooser = std::make_shared<juce::FileChooser> ("Save MIDI", juce::File::getSpecialLocation (juce::File::tempDirectory).getChildFile (file.getFileName()), "*.mid");
+    chooser->launchAsync (juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles,
+                          [chooser, file] (const juce::FileChooser& c) { file.copyFileTo (c.getResult()); });
+}
+
+void DragTile::mouseDrag (const juce::MouseEvent&) {}
+
+void DragTile::mouseUp (const juce::MouseEvent&)
+{
+    if (ready && makeFile)
+        download (makeFile());
+}
+#else
+void DragTile::mouseUp (const juce::MouseEvent&)
+{
+    dragStarted = false;
+}
+
 // The drag is the operating system's: the DAW takes the file as it takes one from a file manager
 void DragTile::mouseDrag (const juce::MouseEvent& e)
 {
@@ -585,6 +609,7 @@ void DragTile::mouseDrag (const juce::MouseEvent& e)
     if (file.existsAsFile())
         juce::DragAndDropContainer::performExternalDragDropOfFiles ({ file.getFullPathName() }, false, this);
 }
+#endif
 
 // ---- BlockButton ---------------------------------------------------------------------------------------------------
 
@@ -2230,7 +2255,11 @@ ProgressionBar::ProgressionBar (ProgrezzorProcessor& p) : processor (p)
 
 
     dragTile.makeFile = [this] { return processor.saveMidi(); };
+   #if __EMSCRIPTEN__
+    dragTile.setTooltip ("Click to download the progression as a MIDI file, then drag it into your DAW");
+   #else
     dragTile.setTooltip ("Drag this into your DAW: the progression as a MIDI file");
+   #endif
     addAndMakeVisible (dragTile);
 
     updateButtons();
@@ -3993,6 +4022,9 @@ ProgrezzorEditor::ProgrezzorEditor (ProgrezzorProcessor& p)
         folder.createDirectory();
         folder.revealToUser();
     };
+   #if __EMSCRIPTEN__ // the browser has the files
+    folderButton.setEnabled (false);
+   #endif
     addAndMakeVisible (folderButton);
     addAndMakeVisible (bar);
 
@@ -4501,6 +4533,9 @@ void ProgrezzorEditor::updateSuggestedPads()
 void ProgrezzorEditor::saveMidi()
 {
     const auto file = processor.saveMidi();
+   #if __EMSCRIPTEN__
+    download (file);
+   #endif
     saveButton.setButtonText (file.existsAsFile() ? "Saved" : "Nothing to save");
     saveButton.setTooltip (file.existsAsFile() ? file.getFullPathName() : "Fill the bar first");
 

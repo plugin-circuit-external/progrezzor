@@ -1,8 +1,12 @@
 #include "PluginProcessor.h"
+#if ! __EMSCRIPTEN__ // WebCLAP: the editor's processor never plays
 #include "PianoData.h"
+#endif
 
 #include <juce_audio_formats/juce_audio_formats.h>
+#if ! PROGREZZOR_HEADLESS
 #include "PluginEditor.h"
+#endif
 
 #include <cmath>
 #include <limits>
@@ -118,6 +122,7 @@ engine::RhythmSettings ProgrezzorProcessor::getRhythmSettings() const
 // (never on the audio thread), and then only read.
 void ProgrezzorProcessor::loadPianoBank()
 {
+   #if ! __EMSCRIPTEN__
     juce::AudioFormatManager formats;
     formats.registerBasicFormats();
 
@@ -142,6 +147,7 @@ void ProgrezzorProcessor::loadPianoBank()
     }
     std::sort (pianoBank.samples.begin(), pianoBank.samples.end(), [] (const auto& a, const auto& b) { return a.rootKey < b.rootKey; });
     synth.setPianoBank (&pianoBank);
+   #endif
 }
 
 void ProgrezzorProcessor::prepareToPlay (double newSampleRate, int)
@@ -220,6 +226,7 @@ void ProgrezzorProcessor::setSelectedBlock (int index)
     if (trialBlock >= 0 && trialBlock != index)
         cancelTrial(); // the old chord is back
     selectedBlock.store (index);
+    edited();
 }
 
 void ProgrezzorProcessor::tryChord (const engine::Chord& chord)
@@ -281,6 +288,7 @@ void ProgrezzorProcessor::publishLoop (int swapNowBlock)
     }
     slot.restartSerial = restartSerial;
     loopBuffer.publish();
+    edited();
 }
 
 void ProgrezzorProcessor::sendGuiEvent (GuiEvent event)
@@ -294,6 +302,7 @@ void ProgrezzorProcessor::sendGuiEvent (GuiEvent event)
     else if (write.blockSize2 > 0)
         queue[(size_t) write.startIndex2] = event;
     // A full queue drops the event. 64 mouse presses within one audio block does not happen.
+    edited();
 }
 
 // One block of work. It is a class of its own only to keep processBlock readable: it holds the output and the
@@ -963,6 +972,7 @@ void ProgrezzorProcessor::togglePlay()
     // plug-in's own clock (it starts from block 1).
     if (! hostIsPlaying.load())
         internalRun.store (! internalRun.load());
+    edited();
 }
 
 void ProgrezzorProcessor::setProgression (engine::Progression newProgression)
@@ -985,6 +995,7 @@ void ProgrezzorProcessor::setProgression (engine::Progression newProgression)
     publishLoop();
 
     ++progressionVersion;
+    edited();
 }
 
 // Every block has an identity that lives through moves and changes, so that the loop can find the block that plays again after an
@@ -1164,6 +1175,7 @@ void ProgrezzorProcessor::setPadVariant (int pad, engine::ChordType type, int in
 
     padVariant[(size_t) pad].store ((int) type * 16 + juce::jlimit (engine::kAutoInversion, 4, inversion) + 1);
     ++variantVersion;
+    edited();
 }
 
 void ProgrezzorProcessor::clearPadVariant (int pad)
@@ -1173,6 +1185,7 @@ void ProgrezzorProcessor::clearPadVariant (int pad)
 
     padVariant[(size_t) pad].store (-1);
     ++variantVersion;
+    edited();
 }
 
 // The user's own settings, in a file in the usual place for the system (or the folder in PROGREZZOR_SETTINGS_FOLDER)
@@ -1194,6 +1207,7 @@ void ProgrezzorProcessor::writeSettings() const
     const auto file = getSettingsFile();
     if (file.getParentDirectory().createDirectory().wasOk())
         xml.writeTo (file);
+    edited();
 }
 
 void ProgrezzorProcessor::setHomeOctave (int octaves)
@@ -1251,6 +1265,7 @@ void ProgrezzorProcessor::turnLockOff()
 void ProgrezzorProcessor::setLearning (bool nowLearning)
 {
     learnOn.store (nowLearning);
+    edited();
 }
 
 juce::File ProgrezzorProcessor::getExportFolder()
@@ -1451,7 +1466,11 @@ void ProgrezzorProcessor::setStateInformation (const void* data, int size)
 
 juce::AudioProcessorEditor* ProgrezzorProcessor::createEditor()
 {
+   #if PROGREZZOR_HEADLESS
+    return nullptr;
+   #else
     return new ProgrezzorEditor (*this);
+   #endif
 }
 
 juce::AudioProcessor* JUCE_CALLTYPE createPluginFilter()
